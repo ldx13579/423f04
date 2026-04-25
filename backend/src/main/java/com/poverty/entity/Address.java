@@ -23,9 +23,16 @@ public class Address extends BaseEntity {
 
     private String detailAddress;
 
-    private String fullAddress;
-
     private Integer isDefault;
 
     private Integer status;
+
+    public String getFullAddress() {
+        StringBuilder sb = new StringBuilder();
+        if (province != null) sb.append(province);
+        if (city != null) sb.append(city);
+        if (district != null) sb.append(district);
+        if (detailAddress != null) sb.append(detailAddress);
+        return sb.toString();
+    }
 }

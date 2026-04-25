@@ -14,6 +14,10 @@ public class AssistanceHistory extends BaseEntity {
 
     private Long farmerId;
 
+    private String farmerName;
+
+    private String farmerIdCard;
+
     private LocalDate assistanceDate;
 
     private String assistanceType;

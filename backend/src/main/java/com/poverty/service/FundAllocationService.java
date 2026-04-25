@@ -74,8 +74,11 @@ public class FundAllocationService {
             throw new BusinessException(ErrorCode.PROJECT_NOT_FOUND);
         }
         
-        BigDecimal remainingBudget = project.getTotalBudget().subtract(project.getAllocatedAmount());
-        if (remainingBudget.compareTo(dto.getAmount()) < 0) {
+        BigDecimal availableBudget = project.getTotalBudget()
+                .subtract(project.getAllocatedAmount())
+                .subtract(getTotalFrozenByProject(dto.getProjectId()));
+        
+        if (availableBudget.compareTo(dto.getAmount()) < 0) {
             throw new BusinessException(ErrorCode.FUNDS_INSUFFICIENT);
         }
         
@@ -84,10 +87,11 @@ public class FundAllocationService {
         
         allocation.setAllocationNo("FA" + IdUtil.getSnowflakeNextIdStr());
         allocation.setApprovalStatus(dto.getApprovalStatus() != null ? dto.getApprovalStatus() : "PENDING");
+        allocation.setFrozenAmount(dto.getAmount());
         allocation.setStatus(1);
         
         allocationMapper.insert(allocation);
-        log.info("资金拨付记录创建成功: id={}", allocation.getId());
+        log.info("资金拨付记录创建成功（已冻结）: id={}, frozenAmount={}", allocation.getId(), allocation.getFrozenAmount());
         return allocation.getId();
     }
 
@@ -126,7 +130,7 @@ public class FundAllocationService {
         }
         
         allocationMapper.deleteById(id);
-        log.info("资金拨付记录删除成功: id={}", id);
+        log.info("资金拨付记录删除成功: id={}, 冻结金额已解冻", id);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -148,11 +152,15 @@ public class FundAllocationService {
         allocation.setApprover(approver);
         allocation.setApprovalTime(LocalDateTime.now());
         allocation.setApprovalComment(approvalComment);
+        allocation.setFrozenAmount(BigDecimal.ZERO);
         
         allocationMapper.updateById(allocation);
         
         if (isApproved) {
             projectService.addAllocatedAmount(existAllocation.getProjectId(), existAllocation.getAmount());
+            log.info("资金拨付审批通过: id={}, 已拨付金额已更新", id);
+        } else {
+            log.info("资金拨付审批拒绝: id={}, 冻结金额已解冻", id);
         }
         
         log.info("资金拨付记录审批完成: id={}", id);
@@ -168,6 +176,20 @@ public class FundAllocationService {
         
         return allocations.stream()
                 .map(FundAllocation::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getTotalFrozenByProject(Long projectId) {
+        List<FundAllocation> allocations = allocationMapper.selectList(
+                new LambdaQueryWrapper<FundAllocation>()
+                        .eq(FundAllocation::getProjectId, projectId)
+                        .eq(FundAllocation::getApprovalStatus, "PENDING")
+                        .eq(FundAllocation::getStatus, 1)
+                        .gt(FundAllocation::getFrozenAmount, BigDecimal.ZERO)
+        );
+        
+        return allocations.stream()
+                .map(a -> a.getFrozenAmount() != null ? a.getFrozenAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

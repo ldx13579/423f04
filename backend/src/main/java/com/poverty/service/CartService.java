@@ -58,9 +58,19 @@ public class CartService {
         );
     }
 
+    public Cart getCartByUserProductSpec(Long userId, Long productId, String specifications) {
+        return cartMapper.selectOne(
+                new LambdaQueryWrapper<Cart>()
+                        .eq(Cart::getUserId, userId)
+                        .eq(Cart::getProductId, productId)
+                        .eq(Cart::getSpecifications, specifications)
+                        .eq(Cart::getStatus, 1)
+        );
+    }
+
     @Transactional(rollbackFor = Exception.class)
-    public Long addToCart(Long userId, Long productId, Integer quantity) {
-        log.info("添加购物车: userId={}, productId={}, quantity={}", userId, productId, quantity);
+    public Long addToCart(Long userId, Long productId, String specifications, Integer quantity) {
+        log.info("添加购物车: userId={}, productId={}, specifications={}, quantity={}", userId, productId, specifications, quantity);
         
         Product product = productService.getProductById(productId);
         if (product == null) {
@@ -75,7 +85,7 @@ public class CartService {
             throw new BusinessException(ErrorCode.PRODUCT_STOCK_INSUFFICIENT);
         }
         
-        Cart existCart = getCartByUserAndProduct(userId, productId);
+        Cart existCart = getCartByUserProductSpec(userId, productId, specifications);
         if (existCart != null) {
             int newQuantity = existCart.getQuantity() + quantity;
             if (newQuantity > product.getStock()) {
@@ -94,12 +104,13 @@ public class CartService {
         Cart cart = new Cart();
         cart.setUserId(userId);
         cart.setProductId(productId);
+        cart.setSpecifications(specifications);
         cart.setQuantity(quantity);
         cart.setSelected(1);
         cart.setStatus(1);
         
         cartMapper.insert(cart);
-        log.info("购物车添加成功: id={}", cart.getId());
+        log.info("购物车添加成功: id={}, specifications={}", cart.getId(), specifications);
         return cart.getId();
     }
 

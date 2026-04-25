@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS `farmer` (
 CREATE TABLE IF NOT EXISTS `assistance_history` (
     `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     `farmer_id` BIGINT NOT NULL COMMENT '关联农户ID',
+    `farmer_name` VARCHAR(50) DEFAULT NULL COMMENT '农户姓名（冗余字段，历史快照）',
+    `farmer_id_card` VARCHAR(18) DEFAULT NULL COMMENT '农户身份证号（冗余字段，历史快照）',
     `assistance_date` DATE NOT NULL COMMENT '帮扶日期',
     `assistance_type` VARCHAR(50) NOT NULL COMMENT '帮扶类型：资金帮扶、技术帮扶、物资帮扶、政策帮扶、就业帮扶',
     `assistance_content` TEXT NOT NULL COMMENT '帮扶内容',
@@ -169,6 +171,7 @@ CREATE TABLE IF NOT EXISTS `fund_allocation` (
     `allocation_no` VARCHAR(50) NOT NULL COMMENT '拨付单号',
     `allocation_date` DATE NOT NULL COMMENT '拨付日期',
     `amount` DECIMAL(15,2) NOT NULL COMMENT '拨付金额（元）',
+    `frozen_amount` DECIMAL(15,2) DEFAULT 0.00 COMMENT '冻结金额（元），审批通过后转为已拨付',
     `purpose` VARCHAR(500) NOT NULL COMMENT '资金用途',
     `payer_account` VARCHAR(50) DEFAULT NULL COMMENT '付款账户',
     `payee_account` VARCHAR(50) DEFAULT NULL COMMENT '收款账户',
@@ -305,6 +308,7 @@ CREATE TABLE IF NOT EXISTS `cart` (
     `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     `user_id` BIGINT NOT NULL COMMENT '用户ID',
     `product_id` BIGINT NOT NULL COMMENT '商品ID',
+    `specifications` VARCHAR(255) DEFAULT NULL COMMENT '商品规格',
     `quantity` INT NOT NULL DEFAULT 1 COMMENT '商品数量',
     `selected` TINYINT NOT NULL DEFAULT 1 COMMENT '是否选中：0-未选中, 1-选中',
     `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态：0-无效, 1-有效',
@@ -314,7 +318,7 @@ CREATE TABLE IF NOT EXISTS `cart` (
     PRIMARY KEY (`id`),
     KEY `idx_user_id` (`user_id`),
     KEY `idx_product_id` (`product_id`),
-    UNIQUE KEY `uk_user_product` (`user_id`, `product_id`)
+    UNIQUE KEY `uk_user_product_spec` (`user_id`, `product_id`, `specifications`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='购物车表';
 
 -- 收货地址表
@@ -389,3 +393,23 @@ INSERT INTO `product_category` (`id`, `name`, `parent_id`, `sort`, `status`) VAL
 -- 插入默认管理员账号（密码：admin123，BCrypt加密）
 INSERT INTO `user` (`id`, `username`, `password`, `real_name`, `phone`, `role`, `status`) VALUES
 (1, 'admin', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5E', '系统管理员', '13800138000', 'ADMIN', 1);
+
+-- ============================================
+-- 数据库升级脚本（用于已有数据库）
+-- ============================================
+
+-- 1. 帮扶历史表添加冗余字段
+-- ALTER TABLE `assistance_history` ADD COLUMN `farmer_name` VARCHAR(50) DEFAULT NULL COMMENT '农户姓名（冗余字段，历史快照）' AFTER `farmer_id`;
+-- ALTER TABLE `assistance_history` ADD COLUMN `farmer_id_card` VARCHAR(18) DEFAULT NULL COMMENT '农户身份证号（冗余字段，历史快照）' AFTER `farmer_name`;
+
+-- 2. 资金拨付记录表添加冻结金额字段
+-- ALTER TABLE `fund_allocation` ADD COLUMN `frozen_amount` DECIMAL(15,2) DEFAULT 0.00 COMMENT '冻结金额（元），审批通过后转为已拨付' AFTER `amount`;
+
+-- 3. 购物车表添加规格字段并修改唯一约束
+-- ALTER TABLE `cart` ADD COLUMN `specifications` VARCHAR(255) DEFAULT NULL COMMENT '商品规格' AFTER `product_id`;
+-- ALTER TABLE `cart` DROP KEY `uk_user_product`;
+-- ALTER TABLE `cart` ADD UNIQUE KEY `uk_user_product_spec` (`user_id`, `product_id`, `specifications`);
+
+-- 4. 地址表移除完整地址字段（不再存储，改为动态拼接）
+-- 注意：执行此操作前请确认数据已备份
+-- ALTER TABLE `address` DROP COLUMN `full_address`;

@@ -13,6 +13,8 @@ public class Cart extends BaseEntity {
 
     private Long productId;
 
+    private String specifications;
+
     private Integer quantity;
 
     private Integer selected;

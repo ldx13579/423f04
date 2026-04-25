@@ -65,12 +65,6 @@ public class AddressService {
         address.setUserId(userId);
         address.setStatus(1);
         
-        if (dto.getProvince() != null && dto.getCity() != null && dto.getDistrict() != null && dto.getDetailAddress() != null) {
-            address.setFullAddress(dto.getProvince() + dto.getCity() + dto.getDistrict() + dto.getDetailAddress());
-        } else if (dto.getDetailAddress() != null) {
-            address.setFullAddress(dto.getDetailAddress());
-        }
-        
         if (dto.getIsDefault() != null && dto.getIsDefault() == 1) {
             cancelOtherDefault(userId);
         }
@@ -93,10 +87,6 @@ public class AddressService {
         BeanUtil.copyProperties(dto, address);
         address.setId(dto.getId());
         address.setUserId(userId);
-        
-        if (dto.getProvince() != null && dto.getCity() != null && dto.getDistrict() != null && dto.getDetailAddress() != null) {
-            address.setFullAddress(dto.getProvince() + dto.getCity() + dto.getDistrict() + dto.getDetailAddress());
-        }
         
         if (dto.getIsDefault() != null && dto.getIsDefault() == 1) {
             cancelOtherDefault(userId);

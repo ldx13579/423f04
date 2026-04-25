@@ -21,6 +21,8 @@ public class FundAllocation extends BaseEntity {
 
     private BigDecimal amount;
 
+    private BigDecimal frozenAmount;
+
     private String purpose;
 
     private String payerAccount;

@@ -74,13 +74,15 @@ public class AssistanceHistoryService {
         
         AssistanceHistory history = new AssistanceHistory();
         BeanUtil.copyProperties(dto, history);
+        history.setFarmerName(farmer.getName());
+        history.setFarmerIdCard(farmer.getIdCard());
         history.setStatus(1);
         if (history.getAssistanceAmount() == null) {
             history.setAssistanceAmount(BigDecimal.ZERO);
         }
         
         assistanceHistoryMapper.insert(history);
-        log.info("帮扶历史记录创建成功: id={}", history.getId());
+        log.info("帮扶历史记录创建成功: id={}, farmerName={}", history.getId(), history.getFarmerName());
         return history.getId();
     }
 

@@ -53,8 +53,9 @@ public class CartController {
     public Result<Long> addToCart(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestParam Long productId,
+            @RequestParam(required = false) String specifications,
             @RequestParam(defaultValue = "1") Integer quantity) {
-        Long cartId = cartService.addToCart(userPrincipal.getUserId(), productId, quantity);
+        Long cartId = cartService.addToCart(userPrincipal.getUserId(), productId, specifications, quantity);
         return Result.success("添加成功", cartId);
     }
 
